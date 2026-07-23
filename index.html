@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <title>Карта заявок АТБ и EVA</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 10px; }
+        #map { height: 80vh; width: 100%; margin-top: 10px; display: none; }
+        textarea { width: 100%; height: 150px; font-family: monospace; }
+        button { padding: 10px 20px; font-size: 16px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <h2 id="title">Заявки АТБ и EVA</h2>
+    <p id="subtitle">Формат ввода: <code>АТБ 776 замена 2х РРО до 16-07-2025 22:00</code></p>
+    <textarea id="inputData" placeholder="Вставь сюда заявки построчно..."></textarea><br />
+    <button id="showMapBtn" onclick="showMap()">Показать карту</button>
+    <button id="backBtn" onclick="backToInput()" style="display:none;">Назад к вводу</button>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script>
+        const atbCoords = {
+            507: [50.0380062, 36.3635378], 138: [50.0280404, 36.3530041], 137: [50.0245355, 36.3659170],
+            883: [50.0259028, 36.3373885], 835: [50.0220814, 36.3496067], 628: [50.0174353, 36.3323181],
+            522: [50.0133349, 36.3424501], 252: [50.0118587, 36.3529509], 581: [50.0060059, 36.3501222],
+            413: [50.0050790, 36.3313854], 436: [50.0024069, 36.3404627], 362: [49.9968844, 36.3513864],
+            1170: [49.9988890, 36.3158919], 608: [49.9916870, 36.3617180], 466: [49.9903027, 36.3498002],
+            1100: [49.9835418, 36.3547627], 1432: [49.9319531, 36.4161638], 1037: [49.9292839, 36.4084048],
+            738: [49.9398635, 36.3790286], 635: [49.9509937, 36.3778166], 1303: [49.9457426, 36.3939627],
+            383: [49.9432171, 36.3686771], 1007: [49.9452708, 36.3591165], 592: [49.9559192, 36.3417332],
+            716: [49.9588839, 36.3318195], 410: [49.9540911, 36.3292408], 126: [49.9451674, 36.3205735],
+            125: [49.9572222, 36.3160443], 784: [49.9532633, 36.3125252], 1025: [49.9422942, 36.3088112],
+            122: [49.9653376, 36.2589129], 1449: [49.9496444, 36.2752498], 776: [49.9449692, 36.2620151],
+            395: [49.9449701, 36.2764828], 860: [49.9122716, 36.2704485], 1356: [49.9766754, 36.2897003],
+            471: [49.9847120, 36.2728331], 842: [49.9867246, 36.2590741], 1056: [49.9777540, 36.2524851],
+            406: [49.9812881, 36.2415500], 290: [49.9666654, 36.2202064], 745: [49.9495268, 36.1646422],
+            995: [49.969961, 36.184195], 157: [49.9847941, 36.1531736], 863: [49.9845937, 36.1748171],
+            720: [49.9831729, 36.1854501], 180: [49.9901962, 36.2048492], 102: [49.985478, 36.212801],
+            457: [49.9927433, 36.2219549], 902: [49.9953784, 36.2349091], 1105: [50.0000208, 36.2404175],
+            537: [50.0680774, 36.2070520], 1167: [50.0575993, 36.2049292], 594: [50.0505267, 36.1946159],
+            1255: [50.0487846, 36.2075584], 393: [50.032653, 36.231625], 951: [50.0365132, 36.2381647],
+            967: [50.0191944, 36.2280476], 714: [50.0119585, 36.2170504],
+
+            // === Новые АТБ ===
+            270: [49.868382, 24.058759],
+            303: [49.867391, 23.999561],
+            416: [49.789582, 24.017736],
+            598: [49.842662, 24.104971],
+            619: [49.784597, 23.973040],
+            644: [49.810623, 24.002943],
+            691: [49.811446, 24.061649],
+            702: [49.887904, 24.059311],
+            719: [49.876373, 24.043726],
+            1026: [49.870676, 24.057072],
+            1053: [49.871040, 24.034220],
+            1060: [49.782433, 24.056923],
+            1067: [49.823093, 23.974559],
+            1074: [49.810840, 23.989730],
+            1075: [49.812465, 23.998232],
+            1081: [49.817335, 24.137775],
+            1087: [49.866863, 24.041554],
+            1089: [49.842031, 23.965674],
+            1090: [49.819071, 23.981767],
+            1113: [49.836070, 24.071794],
+            1166: [49.802339, 24.005801],
+            1175: [49.837899, 23.976710],
+            1182: [49.874866, 23.932206],
+            1189: [49.861634, 24.026485],
+            1207: [49.830076, 23.994683],
+            1208: [49.823553, 23.967694],
+            1223: [49.802949, 24.011671],
+            1232: [49.814843, 24.073786],
+            1241: [49.783239, 24.066801],
+            1248: [49.834877, 23.879237],
+            1357: [49.796055, 24.067920],
+            1380: [49.844705, 24.022873],
+            1417: [49.868273, 24.056961],
+            1424: [49.817542, 24.157219],
+            1486: [49.766180, 24.049407],
+            1494: [49.839335, 24.009495],
+            1509: [49.824027, 23.928023],
+            135: [49.845103, 23.996913],
+            696: [49.809236, 24.894987],
+            949: [49.813696, 23.976435],
+            1269: [49.86967282215581, 24.036974356451964],
+            1273: [49.869707, 24.036963],
+            1389: [49.890110, 24.091238],
+            1475: [49.809197, 24.895019],
+            1497: [49.799436, 23.986360]
+        };
+
+        const evaCoords = {
+            500: [49.9512183, 36.1661831], 501: [50.0278517, 36.3543405], 502: [50.0565899, 36.2045331],
+            // ... (все старые EVA) ...
+            567: [48.9107181, 37.0298621],
+
+            // === Новые EVA ===
+            1501: [49.810166, 23.975254],
+            1503: [49.844973, 24.025212],
+            1507: [49.836862, 24.003698],
+            1508: [49.807782, 23.981208],
+            1512: [49.873697, 24.060243],
+            1514: [49.874950, 23.932742],
+            1521: [49.835392, 23.995836],
+            1522: [49.846949, 24.003295],
+            1523: [49.83029747611701, 23.995529202318426],
+            1524: [49.790834858324736, 24.05724116162845],
+            1525: [49.81784093869532, 24.076483084454797],
+            1527: [49.8235470257791, 23.96039183009242],
+            1531: [49.836089397126194, 24.070109321439794],
+            1532: [49.823979713566885, 23.976553926861953],
+            1535: [49.80814762929989, 23.986540605013193],
+            1536: [49.867360020661366, 24.000574632299777],
+            1537: [49.805573572732534, 24.019444403398307],
+            1538: [49.80346666691626, 23.996699983414977],
+            1540: [49.81465874900191, 24.07517631609732],
+            1541: [49.87675139653714, 24.043581566674394],
+            1542: [49.844950126771856, 24.008951264296527],
+            1545: [49.80963598129775, 23.99889657563279],
+            1546: [49.849198556414045, 24.021956199000922],
+            1549: [49.822018970716194, 23.98772706118584],
+            1553: [49.38385255511583, 24.142565312415663],
+            1554: [50.39765587265227, 24.23233285362648],
+            1556: [50.400522154010595, 24.24797672045819],
+            1557: [49.28048682342948, 23.518811542886585],
+            1561: [49.46963356854677, 24.147137109021745],
+            1562: [50.10960294353111, 24.344219697933664],
+            1563: [49.43905045835043, 23.000256271007597],
+            1564: [50.294758388314385, 24.24935490014959],
+            1565: [49.25933415334226, 23.84248097708762],
+            1567: [49.35597105393481, 23.534127722749258],
+            1568: [49.35582977428741, 23.534012888706272],
+            1569: [49.28767701137139, 23.416360620554013],
+            1570: [49.26640181778349, 23.860851011069354],
+            1571: [50.47950597123576, 24.277362586472037],
+            1572: [49.35309691949899, 23.510362399576884],
+            1573: [49.77395680016233, 24.0109146401718],
+            1574: [49.9307304387713, 23.574990879044403],
+            1576: [50.399238662543546, 24.24179249959631],
+            1578: [49.81701940519287, 24.137130583764474],
+            1579: [49.67046241502564, 24.556755916118178],
+            1580: [49.904061364385846, 24.09353927092662],
+            1581: [49.93101533778967, 23.567443682492446],
+            1582: [49.83452720474116, 23.879871385530162],
+            1583: [49.93480579960605, 23.564158679481828],
+            1585: [49.35791709244621, 23.513436332031908],
+            1586: [49.26335104116224, 23.869570253634606],
+            1587: [49.96501929095382, 24.607176554068516],
+            1588: [49.51526995163914, 23.196338985583477]
+        };
+
+        // Остальной код (функции intelligentParse, showMap и т.д.) без изменений
+        function intelligentParse(text) {
+            const shops = ['АТБ', 'ATB', 'EVA'];
+            const results = [];
+            const blockRegex = new RegExp(`(?:^|\\n)((?:${shops.join('|')})[^\\n]*)`, 'gi');
+            let match;
+            while ((match = blockRegex.exec(text)) !== null) {
+                const block = match[1].trim();
+                const shopMatch = block.match(/(АТБ|ATB|EVA)/i);
+                if (!shopMatch) continue;
+                const shop = shopMatch[1].toUpperCase();
+                const numbersMatch = block.match(/(\d[\d\s,]*)/);
+                if (!numbersMatch) continue;
+                const numbers = numbersMatch[1].split(/[\s,]+/).map(n => parseInt(n)).filter(n => !isNaN(n));
+                let description = block.slice(numbersMatch.index + numbersMatch[0].length).trim();
+                const dateMatch = description.match(/(\d{1,2}[.\-]\d{1,2}[.\-]\d{2,4})(.*)$/);
+                if (dateMatch && !/до/i.test(description)) {
+                    description = description.replace(dateMatch[1], 'до ' + dateMatch[1]).trim();
+                }
+                numbers.forEach(num => {
+                    results.push({ shop, number: num, description });
+                });
+            }
+            return results;
+        }
+
+        function openNavigationApp(lat, lng) {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const destination = `${lat},${lng}`;
+            if (isIOS) {
+                window.location.href = `http://maps.apple.com/?daddr=${destination}&dirflg=d`;
+            } else {
+                window.open(`https://www.google.com/maps/dir/?api=1&destination=${destination}`, '_blank');
+            }
+        }
+
+        let map, userMarker, accuracyCircle, geoInterval;
+
+        function showMap() {
+            const raw = document.getElementById("inputData").value.trim();
+            if (!raw) return alert("Введите данные заявок!");
+            sessionStorage.setItem("savedInput", raw);
+
+            document.getElementById("title").style.display = "none";
+            document.getElementById("subtitle").style.display = "none";
+            document.getElementById("inputData").style.display = "none";
+            document.getElementById("showMapBtn").style.display = "none";
+            document.getElementById("backBtn").style.display = "inline-block";
+            document.getElementById("map").style.display = "block";
+
+            map = L.map("map").setView([49.9935, 36.2304], 12);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            const entries = intelligentParse(raw);
+            const group = L.featureGroup();
+
+            entries.forEach(({shop, number, description}) => {
+                const coords = (shop === "EVA" ? evaCoords : atbCoords)[number];
+                if (!coords) return;
+
+                const color = shop === "EVA" ? "purple" : "blue";
+                const icon = L.divIcon({
+                    className: "custom-div-icon",
+                    html: `<div style="background:${color};color:white;border-radius:10px;padding:4px 6px;font-size:12px;">${number}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+
+                const marker = L.marker(coords, { icon }).addTo(map);
+                marker.bindPopup(`
+                    <b>${shop} №${number}</b><br>
+                    ${description}<br>
+                    <button id="go-${shop}-${number}">Проложить маршрут</button>
+                `);
+
+                marker.on("popupopen", () => {
+                    const btn = document.getElementById(`go-${shop}-${number}`);
+                    if (btn) btn.addEventListener("click", () => openNavigationApp(...coords));
+                });
+
+                group.addLayer(marker);
+            });
+
+            group.addTo(map);
+            if (group.getLayers().length) {
+                map.fitBounds(group.getBounds(), { padding: [50, 50] });
+            }
+
+            function updateGeolocation() {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                        const latlng = [pos.coords.latitude, pos.coords.longitude];
+                        const accuracy = pos.coords.accuracy;
+                        if (userMarker) {
+                            map.removeLayer(userMarker);
+                            map.removeLayer(accuracyCircle);
+                        }
+                        userMarker = L.circleMarker(latlng, {
+                            radius: 8, fillColor: "#007bff", color: "#0056b3",
+                            weight: 2, opacity: 1, fillOpacity: 0.8
+                        }).addTo(map).bindPopup("Вы здесь");
+                        accuracyCircle = L.circle(latlng, {
+                            radius: accuracy, color: "#007bff", fillOpacity: 0.1
+                        }).addTo(map);
+                    });
+                }
+            }
+
+            updateGeolocation();
+            geoInterval = setInterval(updateGeolocation, 180000);
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+
+        function backToInput() {
+            if (map) { map.remove(); map = null; }
+            clearInterval(geoInterval);
+            document.getElementById("map").style.display = "none";
+            document.getElementById("backBtn").style.display = "none";
+            document.getElementById("title").style.display = "block";
+            document.getElementById("subtitle").style.display = "block";
+            document.getElementById("inputData").style.display = "block";
+            document.getElementById("showMapBtn").style.display = "inline-block";
+            const saved = sessionStorage.getItem("savedInput");
+            if (saved) document.getElementById("inputData").value = saved;
+        }
+    </script>
+</body>
+</html>
